@@ -19,6 +19,7 @@
 #include <Adafruit_ST7789.h>
 #include <Adafruit_ST7735.h>
 #include <SPI.h>
+#include <cstring>
 
 #if defined(ARDUINO_FEATHER_ESP32) // Feather Huzzah32
 #define TFT_CS         14
@@ -139,37 +140,21 @@ bool connectWiFi() {
 bool fetchWeather(String& outJson) {
 	Serial.print("Connecting to host: ");
 	Serial.println(API_HOST);
-	IPAddress ip;
-	if (!WiFi.hostByName("api.seniverse.com", ip)) {
-		Serial.print("IP: "); Serial.println(WiFi.localIP());
-		Serial.print("Subnet: "); Serial.println(WiFi.subnetMask());
-		Serial.print("Gateway: "); Serial.println(WiFi.gatewayIP());
-		Serial.print("DNS: "); Serial.println(WiFi.dnsIP());
-		Serial.println("DNS failed (hostByName)");
-		return false;
-	}
-	Serial.print("Resolved IP: ");
-	Serial.println(ip);
 
-	Serial.println("Connecting SSL...");
-	if (!client.connect(ip, 443)) {
-		Serial.println("Connection failed (SSL connect)");
-		return false;
-	}
-	Serial.println("SSL connected");
-
-	// 下面再发 HTTP GET（略）
+	Serial.println("Connecting SSL (host)...");
 
 	if (!client.connect(API_HOST, 443)) {
-		Serial.println("Connection failed");
+		Serial.println("SSL connect failed");
 		return false;
 	}
+
+	Serial.println("SSL connected");
 
 	client.print(String("GET ") + API_PATH + " HTTP/1.1\r\n");
 	client.print(String("Host: ") + API_HOST + "\r\n");
+	client.print("User-Agent: Arduino-UNO-R4\r\n");
 	client.print("Connection: close\r\n\r\n");
 
-	//跳过 HTTP header，只保留 body(JSON)
 	bool headersEnded = false;
 	outJson = "";
 
@@ -181,9 +166,7 @@ bool fetchWeather(String& outJson) {
 			String line = client.readStringUntil('\n');
 
 			if (!headersEnded) {
-				if (line == "\r") {
-					headersEnded = true;
-				}
+				if (line == "\r") headersEnded = true;
 			}
 			else {
 				outJson += line + "\n";
@@ -193,6 +176,7 @@ bool fetchWeather(String& outJson) {
 
 	client.stop();
 	Serial.println("Disconnected from server");
+
 	return headersEnded && outJson.length() > 0;
 }
 
@@ -206,8 +190,11 @@ bool parseAndDisplayWeather(const String& json) {
 	JsonObject r0 = doc["results"][0];
 
 	const char* city = r0["location"]["name"] | "Unknown";
+	city = updateChar(city);
 	const char* text = r0["now"]["text"] | "N/A";
+	text = updateChar(text);
 	const char* tempStr = r0["now"]["temperature"] | "--";
+	tempStr = updateChar(tempStr);
 	const char* lastUpdate = r0["last_update"] | "";
 
 	// 有的返回里 humidity 可能不存在，所以给默认值
@@ -244,6 +231,28 @@ bool parseAndDisplayWeather(const String& json) {
 	tft.print("Upd: ");
 	Serial.println(json);
 	return true;
+}
+
+const char* updateChar(const char* c) {
+	if (c == nullptr) return "";
+
+	if (std::strcmp(c, "晴") == 0) {
+		return "sunny";
+	}
+
+	if (std::strcmp(c, "多云") == 0) {
+		return "cloudy";
+	}
+
+	if (std::strcmp(c, "小雨") == 0) {
+		return "rainy";
+	}
+
+	if (std::strcmp(c, "北京") == 0) {
+		return "BeiJing";
+	}
+
+	return c;
 }
 
 // the setup function runs once when you press reset or power the board
@@ -299,5 +308,5 @@ void loop() {
 		}
 	}
 
-	delay(200);
+	while (1);
 }
