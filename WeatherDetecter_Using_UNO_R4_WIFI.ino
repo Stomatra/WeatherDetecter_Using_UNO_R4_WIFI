@@ -41,13 +41,13 @@
 Adafruit_ST7789 tft = Adafruit_ST7789(TFT_CS, TFT_DC, TFT_RST);
 
 // WiFi 设置
-const char* WIFI_SSID = "Redmi K70 Pro";
-const char* WIFI_PASS = "00000000";
+const char* WIFI_SSID = "WIFINAME";
+const char* WIFI_PASS = "PASSWORD";
 
 // 以 OpenWeather 为例（你也可以换成别的平台）
 const char* API_HOST = "api.seniverse.com";
 // 示例：/data/2.5/weather?q=Beijing&appid=你的key&units=metric&lang=zh_cn
-String API_PATH = "/v3/weather/now.json?key=ST02OB9sce7aUP61a&location=beijing&language=zh-Hans&unit=c";
+String API_PATH = "/v3/weather/now.json?key=YOUR_KEY&location=siping&language=zh-Hans&unit=c";
 
 //SSL客户端,更新周期
 WiFiSSLClient client;
@@ -252,6 +252,14 @@ const char* updateChar(const char* c) {
 		return "BeiJing";
 	}
 
+	if (std::strcmp(c, "四平") == 0) {
+		return "SiPing";
+	}
+
+	if (std::strcmp(c, "长春") == 0) {
+		return "ChangChun";
+	}
+
 	return c;
 }
 
@@ -308,5 +316,5 @@ void loop() {
 		}
 	}
 
-	while (1);
+	delay(UpdateInterval);
 }
